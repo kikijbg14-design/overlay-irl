@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Painel de Rota RTIRL</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#0f1115;
+      --panel:#171a21;
+      --panel-2:#1d212b;
+      --line:rgba(255,255,255,.08);
+      --text:#ffffff;
+      --muted:rgba(255,255,255,.7);
+      --accent:#f9c38f;
+      --accent-2:#ff8a3d;
+      --ok:#56e37d;
+      --danger:#ff7272;
+      --shadow:0 20px 50px rgba(0,0,0,.35);
+    }
+
+    *{ box-sizing:border-box; }
+
+    html,body{
+      margin:0;
+      padding:0;
+      min-height:100%;
+      font-family:'Open Sans',sans-serif;
+      background:transparent; /* fundo transparente para OBS */
+      color:var(--text);
+    }
+
+    body.mode-overlay{
+      background:transparent;
+      overflow:hidden;
+    }
+
+    .app{
+      min-height:100vh;
+      display:grid;
+      grid-template-columns: 420px 1fr;
+      gap:24px;
+      padding:24px;
+      background:
+        radial-gradient(circle at top left, rgba(249,195,143,.08), transparent 30%),
+        radial-gradient(circle at bottom right, rgba(255,138,61,.08), transparent 26%),
+        transparent; /* transparente para OBS */
+    }
+
+    .sidebar,
+    .stage{
+      min-width:0;
+    }
+
+    .card{
+      background:linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.01)), var(--panel);
+      border:1px solid var(--line);
+      border-radius:22px;
+      box-shadow:var(--shadow);
+    }
+
+    .sidebar.card{
+      padding:20px;
+      position:sticky;
+      top:24px;
+      height:max-content;
+    }
+
+    .title{
+      font-size:26px;
+      font-weight:800;
+      margin:0 0 4px;
+    }
+
+    .subtitle{
+      margin:0 0 18px;
+      color:var(--muted);
+      font-size:14px;
+      line-height:1.45;
+    }
+
+    .section{
+      padding:16px;
+      border-radius:18px;
+      background:var(--panel-2);
+      border:1px solid var(--line);
+      margin-bottom:14px;
+    }
+
+    .section h3{
+      margin:0 0 10px;
+      font-size:14px;
+      text-transform:uppercase;
+      letter-spacing:1px;
+      color:var(--accent);
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:10px;
+    }
+
+    .grid-1{ display:grid; gap:10px; }
+
+    label{
+      display:block;
+      font-size:12px;
+      margin:0 0 6px;
+      color:var(--muted);
+      font-weight:700;
+    }
+
+    input, select{
+      width:100%;
+      height:44px;
+      border-radius:12px;
+      border:1px solid var(--line);
+      background:#11141b;
+      color:var(--text);
+      padding:0 14px;
+      font-size:15px;
+      outline:none;
+    }
+
+    input:focus, select:focus{
+      border-color:rgba(249,195,143,.55);
+      box-shadow:0 0 0 3px rgba(249,195,143,.12);
+    }
+
+    .row{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    button{
+      border:0;
+      border-radius:14px;
+      height:44px;
+      padding:0 16px;
+      font-size:14px;
+      font-weight:800;
+      cursor:pointer;
+      transition:transform .15s ease, opacity .15s ease;
+    }
+
+    button:hover{ transform:translateY(-1px); }
+    button:active{ transform:translateY(0); }
+
+    .btn-main{
+      background:linear-gradient(90deg,var(--accent),var(--accent-2));
+      color:#111;
+    }
+
+    .btn-dark{
+      background:#10131a;
+      color:#fff;
+      border:1px solid var(--line);
+    }
+
+    .btn-green{
+      background:rgba(86,227,125,.15);
+      color:#9cffb4;
+      border:1px solid rgba(86,227,125,.22);
+    }
+
+    .preset{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      min-width:0;
+      height:38px;
+      padding:0 12px;
+      border-radius:999px;
+      font-size:13px;
+      font-weight:700;
+      background:#10131a;
+      color:#fff;
+      border:1px solid var(--line);
+      cursor:pointer;
+    }
+
+    .hint{
+      font-size:12px;
+      color:var(--muted);
+      line-height:1.45;
+      margin-top:8px;
+    }
+
+    .status{
+      margin-top:10px;
+      font-size:13px;
+      color:var(--muted);
+      min-height:20px;
+    }
+
+    .status.ok{ color:#9cffb4; }
+    .status.err{ color:#ffb3b3; }
+
+    .stage{
+      display:grid;
+      align-content:start;
+      gap:20px;
+    }
+
+    .preview-wrap.card{
+      padding:26px;
+      min-height:280px;
+      display:grid;
+      place-items:center;
+      background:
+        radial-gradient(circle at center, rgba(255,255,255,.02), transparent 42%),
+        linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.01)),
+        var(--panel);
+    }
+
+    .info-box{
+      display:grid;
+      gap:10px;
+      padding:18px 18px 16px;
+      width:340px;
+      border-radius:18px;
+      background:rgba(8,8,8,.78);
+      border:1px solid rgba(255,255,255,.12);
+      box-shadow:0 12px 30px rgba(0,0,0,.35);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .head{
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+
+    .dot{
+      width:10px;
+      height:10px;
+      border-radius:50%;
+      background:linear-gradient(180deg,#6dff8c,#15b447);
+      box-shadow:0 0 12px rgba(80,255,130,.5);
+      flex:0 0 auto;
+    }
+
+    .kicker{
+      color:var(--accent);
+      text-transform:uppercase;
+      letter-spacing:1.4px;
+      font-size:12px;
+      font-weight:800;
+    }
+
+    .destino{
+      font-size:34px;
+      line-height:1;
+      font-weight:800;
+      margin-top:2px;
+    }
+
+    .badges{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+    }
+
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      min-height:40px;
+      padding:8px 12px;
+      border-radius:12px;
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.08);
+      color:rgba(255,255,255,.8);
+      font-size:16px;
+      font-weight:700;
+    }
+
+    .badge strong{ color:#fff; }
+
+    .progress-label{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      font-size:12px;
+      text-transform:uppercase;
+      color:rgba(255,255,255,.7);
+    }
+
+    .progress{
+      width:100%;
+      height:10px;
+      border-radius:999px;
+      overflow:hidden;
+      background:rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.06);
+    }
+
+    .progress-bar{
+      width:0%;
+      height:100%;
+      border-radius:999px;
+      background:linear-gradient(90deg,var(--accent),var(--accent-2));
+      transition:width .45s ease;
+    }
+
+    .foot{
+      font-size:12px;
+      color:rgba(255,255,255,.58);
+    }
+
+    .codebox.card{
+      padding:18px;
+    }
+
+    .codebox h3{
+      margin:0 0 10px;
+      font-size:16px;
+    }
+
+    .codebox code{
+      display:block;
+      padding:14px;
+      background:#0e1016;
+      border:1px solid var(--line);
+      border-radius:14px;
+      white-space:pre-wrap;
+      word-break:break-word;
+      color:#f1f1f1;
+      font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size:13px;
+      line-height:1.45;
+    }
+
+    .overlay-only{
+      display:none;
+    }
+
+    body.mode-overlay .app{
+      display:none;
+    }
+
+    body.mode-overlay .overlay-only{
+      display:block;
+      width:100vw;
+      height:100vh;
+      position:relative;
+      background:transparent;
+    }
+
+    .overlay-pos{
+      position:fixed;
+      right:28px;
+      bottom:90px;
+      width:340px;
+      pointer-events:none;
+    }
+
+    @media (max-width: 1100px){
+      .app{
+        grid-template-columns:1fr;
+      }
+      .sidebar.card{
+        position:relative;
+        top:auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar card">
+      <div class="title">Painel de rota</div>
+      <p class="subtitle">A origem fica sempre na posição atual do streamer via RTIRL. Aqui você só escolhe o destino, ajusta o visual e copia o link final para usar no OBS.</p>
+
+      <div class="section">
+        <h3>RTIRL</h3>
+        <div class="grid-1">
+          <div>
+            <label for="rtirlKey">Key do RTIRL</label>
+            <input id="rtirlKey" type="text" placeholder="ex: jhko5forwp5seake" />
+          </div>
+          <div>
+            <label for="updateMs">Atualização</label>
+            <select id="updateMs">
+              <option value="5000">5 segundos</option>
+              <option value="10000" selected>10 segundos</option>
+              <option value="15000">15 segundos</option>
+              <option value="30000">30 segundos</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Destino</h3>
+        <div class="grid-1">
+          <div>
+            <label for="destinoNome">Nome do destino</label>
+            <input id="destinoNome" type="text" placeholder="Maragogi" />
+          </div>
+          <div class="grid">
+            <div>
+              <label for="destinoLat">Latitude</label>
+              <input id="destinoLat" type="number" step="any" placeholder="-9.0122" />
+            </div>
+            <div>
+              <label for="destinoLon">Longitude</label>
+              <input id="destinoLon" type="number" step="any" placeholder="-35.2220" />
+            </div>
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <button class="preset" data-name="Maragogi" data-lat="-9.0122" data-lon="-35.2220">Maragogi</button>
+          <button class="preset" data-name="Maceió" data-lat="-9.6498" data-lon="-35.7089">Maceió</button>
+          <button class="preset" data-name="Recife" data-lat="-8.0476" data-lon="-34.8770">Recife</button>
+          <button class="preset" data-name="João Pessoa" data-lat="-7.1195" data-lon="-34.8450">João Pessoa</button>
+        </div>
+        <div class="hint">Você pode descobrir latitude e longitude no Google Maps clicando no ponto e copiando os números.</div>
+      </div>
+
+      <div class="section">
+        <h3>Base do progresso</h3>
+        <div class="grid-1">
+          <div>
+            <label for="origemBaseNome">Cidade inicial da viagem</label>
+            <input id="origemBaseNome" type="text" placeholder="Salvador" />
+          </div>
+          <div class="grid">
+            <div>
+              <label for="origemBaseLat">Latitude</label>
+              <input id="origemBaseLat" type="number" step="any" placeholder="-12.9777" />
+            </div>
+            <div>
+              <label for="origemBaseLon">Longitude</label>
+              <input id="origemBaseLon" type="number" step="any" placeholder="-38.5016" />
+            </div>
+          </div>
+        </div>
+        <div class="hint">Isso serve só para a barra de progresso. A origem real da rota continua sendo a posição ao vivo do streamer.</div>
+      </div>
+
+      <div class="section">
+        <h3>Visual</h3>
+        <div class="grid">
+          <div>
+            <label for="panelWidth">Largura do painel</label>
+            <input id="panelWidth" type="number" step="1" min="240" max="700" />
+          </div>
+          <div>
+            <label for="posicao">Posição do overlay</label>
+            <select id="posicao">
+              <option value="bottom-right">Inferior direita</option>
+              <option value="bottom-left">Inferior esquerda</option>
+              <option value="top-right">Superior direita</option>
+              <option value="top-left">Superior esquerda</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <button id="salvarBtn" class="btn-main">Salvar e atualizar</button>
+        <button id="copiarBtn" class="btn-dark">Copiar link do OBS</button>
+        <button id="resetBtn" class="btn-green">Resetar</button>
+      </div>
+
+      <div class="status" id="status"></div>
+    </aside>
+
+    <main class="stage">
+      <section class="preview-wrap card">
+        <div class="info-box" id="previewBox" style="width:340px;">
+          <div class="head">
+            <span class="dot"></span>
+            <div class="kicker">Destino da viagem</div>
+          </div>
+          <div class="destino" id="pDestino">MARAGOGI</div>
+          <div class="badges">
+            <div class="badge" id="pTempo">⏱️ <strong>calculando...</strong></div>
+          </div>
+          <div class="badges">
+            <div class="badge" id="pDistancia">📍 <strong>-- km</strong></div>
+            <div class="badge" id="pEta">🕒 <strong>--:--</strong></div>
+          </div>
+          <div>
+            <div class="progress-label">
+              <span>Progresso da rota</span>
+              <span id="pProgressoText">0%</span>
+            </div>
+            <div class="progress">
+              <div class="progress-bar" id="pProgresso"></div>
+            </div>
+          </div>
+          <div class="foot" id="pStatus">Aguardando configuração...</div>
+        </div>
+      </section>
+
+      <section class="codebox card">
+        <h3>Link para usar no OBS</h3>
+        <code id="obsLink">Abra este arquivo com ?mode=overlay depois de salvar.</code>
+      </section>
+    </main>
+  </div>
+
+  <div class="overlay-only">
+    <div class="overlay-pos" id="overlayPos">
+      <div class="info-box" id="overlayBox" style="width:340px;">
+        <div class="head">
+          <span class="dot"></span>
+          <div class="kicker">Destino da viagem</div>
+        </div>
+        <div class="destino" id="oDestino">MARAGOGI</div>
+        <div class="badges">
+          <div class="badge" id="oTempo">⏱️ <strong>calculando...</strong></div>
+        </div>
+        <div class="badges">
+          <div class="badge" id="oDistancia">📍 <strong>-- km</strong></div>
+          <div class="badge" id="oEta">🕒 <strong>--:--</strong></div>
+        </div>
+        <div>
+          <div class="progress-label">
+            <span>Progresso da rota</span>
+            <span id="oProgressoText">0%</span>
+          </div>
+          <div class="progress">
+            <div class="progress-bar" id="oProgresso"></div>
+          </div>
+        </div>
+        <div class="foot" id="oStatus">Atualizando...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'rtirl-route-panel-v1';
+    const qs = new URLSearchParams(location.search);
+    const mode = (qs.get('mode') || 'panel').toLowerCase();
+    if(mode === 'overlay') document.body.classList.add('mode-overlay');
+
+    const defaultConfig = {
+      rtirlKey: 'jhko5forwp5seake',
+      updateMs: 10000,
+      destinoNome: 'Maragogi',
+      destinoLat: -9.0122,
+      destinoLon: -35.2220,
+      origemBaseNome: 'Salvador',
+      origemBaseLat: -12.9777,
+      origemBaseLon: -38.5016,
+      panelWidth: 340,
+      posicao: 'bottom-right'
+    };
+
+    let distanciaTotalBase = null;
+    let timer = null;
+
+    function parseNum(v, fallback){
+      const n = Number(v);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function loadConfig(){
+      let saved = {};
+      try{
+        saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      }catch{}
+
+      return {
+        rtirlKey: qs.get('key') || saved.rtirlKey || defaultConfig.rtirlKey,
+        updateMs: parseNum(qs.get('updateMs') || saved.updateMs, defaultConfig.updateMs),
+        destinoNome: qs.get('destinoNome') || saved.destinoNome || defaultConfig.destinoNome,
+        destinoLat: parseNum(qs.get('destinoLat') || saved.destinoLat, defaultConfig.destinoLat),
+        destinoLon: parseNum(qs.get('destinoLon') || saved.destinoLon, defaultConfig.destinoLon),
+        origemBaseNome: qs.get('origemBaseNome') || saved.origemBaseNome || defaultConfig.origemBaseNome,
+        origemBaseLat: parseNum(qs.get('origemBaseLat') || saved.origemBaseLat, defaultConfig.origemBaseLat),
+        origemBaseLon: parseNum(qs.get('origemBaseLon') || saved.origemBaseLon, defaultConfig.origemBaseLon),
+        panelWidth: parseNum(qs.get('panelWidth') || saved.panelWidth, defaultConfig.panelWidth),
+        posicao: qs.get('posicao') || saved.posicao || defaultConfig.posicao
+      };
+    }
+
+    function saveConfig(cfg){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+    }
+
+    function formatarTempo(segundos){
+      const horas = Math.floor(segundos / 3600);
+      const minutos = Math.round((segundos % 3600) / 60);
+      if(horas <= 0) return `${minutos}min`;
+      return `${horas}h ${minutos}min`;
+    }
+
+    function formatarDistancia(metros){
+      return `${(metros / 1000).toFixed(0)} km`;
+    }
+
+    function formatarHoraChegada(segundos){
+      const chegada = new Date(Date.now() + (segundos * 1000));
+      const hh = String(chegada.getHours()).padStart(2, '0');
+      const mm = String(chegada.getMinutes()).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+
+    function clamp(n, min, max){
+      return Math.max(min, Math.min(max, n));
+    }
+
+    function setStatus(msg, type=''){
+      const el = document.getElementById('status');
+      if(!el) return;
+      el.textContent = msg;
+      el.className = `status ${type}`.trim();
+    }
+
+    function fillForm(cfg){
+      const map = {
+        rtirlKey: 'rtirlKey',
+        updateMs: 'updateMs',
+        destinoNome: 'destinoNome',
+        destinoLat: 'destinoLat',
+        destinoLon: 'destinoLon',
+        origemBaseNome: 'origemBaseNome',
+        origemBaseLat: 'origemBaseLat',
+        origemBaseLon: 'origemBaseLon',
+        panelWidth: 'panelWidth',
+        posicao: 'posicao'
+      };
+      Object.entries(map).forEach(([k,id]) => {
+        const el = document.getElementById(id);
+        if(el) el.value = cfg[k];
+      });
+    }
+
+    function readForm(){
+      return {
+        rtirlKey: document.getElementById('rtirlKey').value.trim(),
+        updateMs: parseNum(document.getElementById('updateMs').value, defaultConfig.updateMs),
+        destinoNome: document.getElementById('destinoNome').value.trim() || 'Destino',
+        destinoLat: parseNum(document.getElementById('destinoLat').value, defaultConfig.destinoLat),
+        destinoLon: parseNum(document.getElementById('destinoLon').value, defaultConfig.destinoLon),
+        origemBaseNome: document.getElementById('origemBaseNome').value.trim() || 'Origem',
+        origemBaseLat: parseNum(document.getElementById('origemBaseLat').value, defaultConfig.origemBaseLat),
+        origemBaseLon: parseNum(document.getElementById('origemBaseLon').value, defaultConfig.origemBaseLon),
+        panelWidth: parseNum(document.getElementById('panelWidth').value, defaultConfig.panelWidth),
+        posicao: document.getElementById('posicao').value
+      };
+    }
+
+    function applyPosition(pos){
+      const el = document.getElementById('overlayPos');
+      const box1 = document.getElementById('overlayBox');
+      const box2 = document.getElementById('previewBox');
+      [box1, box2].forEach(box => { if(box) box.style.width = `${currentConfig.panelWidth}px`; });
+      if(!el) return;
+
+      el.style.left = 'auto';
+      el.style.right = '28px';
+      el.style.top = 'auto';
+      el.style.bottom = '90px';
+
+      if(pos === 'bottom-left'){
+        el.style.left = '28px';
+        el.style.right = 'auto';
+      }else if(pos === 'top-right'){
+        el.style.top = '28px';
+        el.style.bottom = 'auto';
+      }else if(pos === 'top-left'){
+        el.style.left = '28px';
+        el.style.right = 'auto';
+        el.style.top = '28px';
+        el.style.bottom = 'auto';
+      }
+    }
+
+    function buildOverlayLink(cfg){
+      const base = location.href.split('?')[0];
+      const u = new URL(base, location.href);
+      u.searchParams.set('mode','overlay');
+      u.searchParams.set('key', cfg.rtirlKey);
+      u.searchParams.set('updateMs', cfg.updateMs);
+      u.searchParams.set('destinoNome', cfg.destinoNome);
+      u.searchParams.set('destinoLat', cfg.destinoLat);
+      u.searchParams.set('destinoLon', cfg.destinoLon);
+      u.searchParams.set('origemBaseNome', cfg.origemBaseNome);
+      u.searchParams.set('origemBaseLat', cfg.origemBaseLat);
+      u.searchParams.set('origemBaseLon', cfg.origemBaseLon);
+      u.searchParams.set('panelWidth', cfg.panelWidth);
+      u.searchParams.set('posicao', cfg.posicao);
+      return u.toString();
+    }
+
+    async function pegarLocalizacaoRTIRL(cfg){
+      const url = `https://rtirl.com/api/pull?key=${encodeURIComponent(cfg.rtirlKey)}`;
+      const res = await fetch(url, { cache:'no-store' });
+      if(!res.ok) throw new Error(`RTIRL HTTP ${res.status}`);
+      const data = await res.json();
+      if(!data || !data.location) throw new Error('RTIRL sem location');
+      const lat = Number(data.location.latitude);
+      const lon = Number(data.location.longitude);
+      if(!Number.isFinite(lat) || !Number.isFinite(lon)) throw new Error('latitude/longitude inválidas');
+      return { lat, lon, raw:data };
+    }
+
+    async function calcularRota(origem, destino){
+      const url = `https://router.project-osrm.org/route/v1/driving/${origem.lon},${origem.lat};${destino.lon},${destino.lat}?overview=false`;
+      const res = await fetch(url, { cache:'no-store' });
+      if(!res.ok) throw new Error(`OSRM HTTP ${res.status}`);
+      const data = await res.json();
+      if(!data.routes || !data.routes.length) throw new Error('nenhuma rota retornada');
+      return data.routes[0];
+    }
+
+    function writeUI(prefix, data){
+      document.getElementById(prefix + 'Destino').textContent = data.destinoNome.toUpperCase();
+      document.getElementById(prefix + 'Tempo').innerHTML = `⏱️ <strong>${data.tempo}</strong>`;
+      document.getElementById(prefix + 'Distancia').innerHTML = `📍 <strong>${data.distancia}</strong>`;
+      document.getElementById(prefix + 'Eta').innerHTML = `🕒 <strong>${data.eta}</strong>`;
+      document.getElementById(prefix + 'ProgressoText').textContent = `${data.progresso}%`;
+      document.getElementById(prefix + 'Progresso').style.width = `${data.progresso}%`;
+      document.getElementById(prefix + 'Status').textContent = data.status;
+    }
+
+    function writeError(prefix, msg){
+      document.getElementById(prefix + 'Tempo').innerHTML = `⏱️ <strong>erro</strong>`;
+      document.getElementById(prefix + 'Distancia').innerHTML = `📍 <strong>-- km</strong>`;
+      document.getElementById(prefix + 'Eta').innerHTML = `🕒 <strong>--:--</strong>`;
+      document.getElementById(prefix + 'ProgressoText').textContent = '0%';
+      document.getElementById(prefix + 'Progresso').style.width = '0%';
+      document.getElementById(prefix + 'Status').textContent = msg;
+    }
+
+    async function updateRoute(){
+      try{
+        const destino = {
+          nome: currentConfig.destinoNome,
+          lat: currentConfig.destinoLat,
+          lon: currentConfig.destinoLon
+        };
+
+        const origemBase = {
+          nome: currentConfig.origemBaseNome,
+          lat: currentConfig.origemBaseLat,
+          lon: currentConfig.origemBaseLon
+        };
+
+        const atual = await pegarLocalizacaoRTIRL(currentConfig);
+        const rotaAtual = await calcularRota(atual, destino);
+
+        if(distanciaTotalBase === null){
+          const rotaBase = await calcularRota(origemBase, destino);
+          distanciaTotalBase = rotaBase.distance;
+        }
+
+        const progressoCru = 100 - ((rotaAtual.distance / distanciaTotalBase) * 100);
+        const progresso = clamp(Math.round(progressoCru), 0, 100);
+
+        const data = {
+          destinoNome: currentConfig.destinoNome,
+          tempo: formatarTempo(rotaAtual.duration),
+          distancia: formatarDistancia(rotaAtual.distance),
+          eta: formatarHoraChegada(rotaAtual.duration),
+          progresso,
+          status: `Atualizando a cada ${currentConfig.updateMs / 1000}s`
+        };
+
+        if(document.getElementById('pDestino')) writeUI('p', data);
+        if(document.getElementById('oDestino')) writeUI('o', data);
+        setStatus('Tudo certo. Overlay atualizado.', 'ok');
+      }catch(err){
+        console.error(err);
+        if(document.getElementById('pDestino')) writeError('p', err.message);
+        if(document.getElementById('oDestino')) writeError('o', err.message);
+        setStatus(`Erro: ${err.message}`, 'err');
+      }
+    }
+
+    function restartTimer(){
+      if(timer) clearInterval(timer);
+      distanciaTotalBase = null;
+      updateRoute();
+      timer = setInterval(updateRoute, currentConfig.updateMs);
+    }
+
+    function syncEverything(){
+      applyPosition(currentConfig.posicao);
+      const link = buildOverlayLink(currentConfig);
+      const obsLink = document.getElementById('obsLink');
+      if(obsLink) obsLink.textContent = link;
+      restartTimer();
+    }
+
+    let currentConfig = loadConfig();
+
+    if(mode !== 'overlay'){
+      fillForm(currentConfig);
+
+      document.querySelectorAll('.preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('destinoNome').value = btn.dataset.name;
+          document.getElementById('destinoLat').value = btn.dataset.lat;
+          document.getElementById('destinoLon').value = btn.dataset.lon;
+        });
+      });
+
+      document.getElementById('salvarBtn').addEventListener('click', () => {
+        currentConfig = readForm();
+        saveConfig(currentConfig);
+        syncEverything();
+      });
+
+      document.getElementById('copiarBtn').addEventListener('click', async () => {
+        const text = buildOverlayLink(currentConfig);
+        try{
+          await navigator.clipboard.writeText(text);
+          setStatus('Link do OBS copiado.', 'ok');
+        }catch{
+          setStatus('Não consegui copiar. Copie manualmente ali embaixo.', 'err');
+        }
+      });
+
+      document.getElementById('resetBtn').addEventListener('click', () => {
+        currentConfig = { ...defaultConfig };
+        saveConfig(currentConfig);
+        fillForm(currentConfig);
+        syncEverything();
+        setStatus('Painel resetado.', 'ok');
+      });
+    }
+
+    applyPosition(currentConfig.posicao);
+    syncEverything();
+  </script>
+</body>
+</html>
